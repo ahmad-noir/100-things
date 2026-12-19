@@ -1,0 +1,752 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>100 Things About You</title>
+<style>
+  html,body{margin:0;height:100%;background:#000;overflow:hidden}
+  body{display:flex;align-items:center;justify-content:center}
+  canvas{display:block;background:#000}
+  #rot{display:none;position:fixed;left:0;right:0;bottom:18px;text-align:center;
+       font:13px "Segoe UI",system-ui,sans-serif;letter-spacing:.12em;color:#8a7f66;pointer-events:none}
+  @media (orientation:portrait){#rot{display:block}}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="rot">ROTATE YOUR PHONE FOR THE BEST VIEW</div>
+<script>
+(function () {
+"use strict";
+
+// ---------------------------------------------------------------------------
+// CONSTANTS  (same values as the Python version)
+// ---------------------------------------------------------------------------
+var W = 1200, H = 800;
+var TITLE = "100 THINGS ABOUT YOU";
+
+var BG_TOP = [8, 12, 26], BG_BOTTOM = [2, 3, 9];
+var IVORY = [244, 237, 221], CHAMPAGNE = [205, 189, 156];
+var GOLD = [201, 163, 86], GOLD_BRIGHT = [236, 203, 128], AMBER = [255, 178, 82];
+
+var CENTER_X = W / 2, TITLE_Y = 56, TITLE_RULE_Y = 98;
+var RULE_TOP_Y = 262, RULE_BOTTOM_Y = 540, NUMBER_Y = 292;
+var FEATURE_CENTER_Y = 410, FEATURE_MAX_W = 880, PROGRESS_Y = 784, MARGIN_X = 60;
+
+var INITIAL_DELAY = 2.6, FADE_IN = 1.2, FADE_OUT = 1.0, SCALE_TIME = 1.6;
+var SWEEP_WIDTH = 460, SWEEP_SPEED = 150.0;
+var AMBIENT_H = 360;
+
+var STATEMENTS = [
+ "You make *ordinary moments* feel important.",
+ "Your *presence* changes the atmosphere.",
+ "You notice the *little things*.",
+ "You have a way of making people feel *seen*.",
+ "Your strength doesn't always need to be *loud*.",
+ "Some people are remembered *without trying*.",
+ "Rooms feel *warmer* after you walk in.",
+ "You listen as though *every word* matters.",
+ "Silence feels *comfortable* when you are there.",
+ "You carry calm into *noisy places*.",
+ "People *exhale* a little around you.",
+ "You remember the details everyone assumed *nobody noticed*.",
+ "Your laugh *rearranges* a room.",
+ "You are *gentle* without ever being fragile.",
+ "You say *thank you* like you mean it.",
+ "You make *effort* look effortless.",
+ "You ask the *second question*, the one that matters.",
+ "Your *kindness* has no audience.",
+ "You turn *strangers* into familiar faces.",
+ "You leave places a little *better* than you found them.",
+ "You are *unmistakably* yourself.",
+ "Your *honesty* is soft, but never vague.",
+ "You hold *space* for people without announcing it.",
+ "You *forgive* with a grace most people never learn.",
+ "Your *patience* is a quiet kind of generosity.",
+ "You know when to *speak*, and when to simply stay.",
+ "You make *difficult days* feel survivable.",
+ "Your *curiosity* keeps the world interesting.",
+ "You find *beauty* in places others walk past.",
+ "You *show up*, and that changes everything.",
+ "You are *steady* when others are shaking.",
+ "Your *courage* rarely announces itself.",
+ "You *believe in people* before they have proof.",
+ "Your warmth is *never forced*.",
+ "You are comfortable with *who you are becoming*.",
+ "Your *quiet moments* say more than most speeches.",
+ "You make simple plans feel like *occasions*.",
+ "You *care* in specific, thoughtful ways.",
+ "You notice *how people feel*, not only what they say.",
+ "Your *consistency* is a gift to everyone near you.",
+ "You *disagree* gracefully.",
+ "You *celebrate* other people's wins without keeping score.",
+ "You are proof that *gentle people* endure.",
+ "You give *credit* freely and take responsibility honestly.",
+ "People *trust* you faster than they realize.",
+ "Your *voice* sounds like reassurance.",
+ "You make *waiting* feel shorter.",
+ "Your *style* belongs entirely to you.",
+ "You do small favors so naturally that *nobody can repay them*.",
+ "You remember *birthdays, names*, and the stories behind them.",
+ "You have a *talent for timing*, and know when to lighten the mood.",
+ "You turn *awkward* into easy.",
+ "You make people feel *at home* almost anywhere.",
+ "Your *humor* includes everyone.",
+ "You carry *quietly* what would break others.",
+ "You are *brave* in ways nobody applauds.",
+ "You make good ideas feel *safe to say aloud*.",
+ "You *encourage* without ever condescending.",
+ "You *stay kind* when it would be easier not to.",
+ "Your *standards* are high, and your grace is higher.",
+ "You notice who is *standing alone*.",
+ "You can *change a mood* with a single sentence.",
+ "People *borrow* your courage without ever telling you.",
+ "You make *sincerity* look elegant.",
+ "Your *influence* is felt long after you leave.",
+ "You teach by *example*, never by lecture.",
+ "You make *mistakes* feel human, not final.",
+ "You *inspire* people to try without pressuring them.",
+ "Your *words* stay with people for years.",
+ "You are the reason *someone* kept going.",
+ "You turn *ordinary places* into memories.",
+ "You *listen* between the lines.",
+ "You are *gracious* in small moments, which is where it counts.",
+ "You treat *everyone* as though they matter, because to you they do.",
+ "Your *intuition* arrives quietly, then proves itself.",
+ "You are *soft* and unshakable at the same time.",
+ "You are *growing* in ways you don't always see.",
+ "You have a presence that *cannot be imitated*.",
+ "You are only *easy to miss* if no one is paying attention.",
+ "You make *time* feel generous.",
+ "You *make room* at your table, and in your story.",
+ "You show people how to be *gentler* with themselves.",
+ "You have *depth* that reveals itself slowly.",
+ "Your *loyalty* is quiet, and it never wavers.",
+ "You can be *serious* without being distant.",
+ "You are *thoughtful* in ways that never ask for thanks.",
+ "You treat a *conversation* like something precious.",
+ "You make good days *better* and heavy days lighter.",
+ "Your *smile* has never felt like an obligation.",
+ "You *understand* more than you say.",
+ "You leave people feeling *capable*.",
+ "You make *belonging* feel simple.",
+ "You shape the people around you, *gently and for good*.",
+ "You are remembered in *details*: a phrase, a gesture, a tone.",
+ "You *matter* in ways that never fit into one sentence.",
+ "People *notice* when you are missing, and feel it when you return.",
+ "You are the kind of person *people hope to become*.",
+ "You *deserve* the same care you give so freely.",
+ "The world is *quietly better* because you are in it.",
+ "And these are *only a hundred* of the countless reasons."
+];
+
+// ---------------------------------------------------------------------------
+// SMALL HELPERS
+// ---------------------------------------------------------------------------
+function clamp(v, lo, hi) { if (lo === undefined) { lo = 0; hi = 1; } return v < lo ? lo : v > hi ? hi : v; }
+function lerp(a, b, t) { return a + (b - a) * t; }
+function smoothstep(t) { t = clamp(t); return t * t * (3 - 2 * t); }
+function easeOutCubic(t) { t = clamp(t); return 1 - Math.pow(1 - t, 3); }
+function mix(c1, c2, t) { return c1.map(function (a, i) { return Math.trunc(lerp(a, c2[i], t)); }); }
+function scaleColor(c, k) { return c.map(function (v) { return Math.trunc(clamp(v * k, 0, 255)); }); }
+function rgba(c, a) { return "rgba(" + c[0] + "," + c[1] + "," + c[2] + "," + (a === undefined ? 1 : a) + ")"; }
+function plain(t) { return t.replace(/\*/g, ""); }
+function pad3(n) { return ("00" + n).slice(-3); }
+
+// seeded random (same seed every visit => same arrangement)
+function mulberry32(a) {
+  return function () {
+    a |= 0; a = a + 0x6D2B79F5 | 0;
+    var t = Math.imul(a ^ a >>> 15, 1 | a);
+    t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+    return ((t ^ t >>> 14) >>> 0) / 4294967296;
+  };
+}
+var rnd = mulberry32(11);
+function uniform(a, b) { return a + (b - a) * rnd(); }
+function randint(a, b) { return a + Math.floor(rnd() * (b - a + 1)); }
+function choice(arr) { return arr[Math.floor(rnd() * arr.length)]; }
+function shuffle(arr) {
+  for (var i = arr.length - 1; i > 0; i--) {
+    var j = Math.floor(rnd() * (i + 1)); var t = arr[i]; arr[i] = arr[j]; arr[j] = t;
+  }
+}
+
+// ---------------------------------------------------------------------------
+// FONTS
+// ---------------------------------------------------------------------------
+var SERIF = 'Georgia,"Palatino Linotype","Book Antiqua",Cambria,Garamond,"Times New Roman","DejaVu Serif","Liberation Serif",serif';
+var SANS = '"Segoe UI",Calibri,"Gill Sans MT","Trebuchet MS",Helvetica,Arial,"DejaVu Sans","Liberation Sans",sans-serif';
+function fontStr(family, size, bold, italic) {
+  return (italic ? "italic " : "") + (bold ? "bold " : "") + size + "px " + (family === "serif" ? SERIF : SANS);
+}
+function linesize(size) { return Math.round(size * 1.2); }
+
+var mctx = document.createElement("canvas").getContext("2d");
+function measure(font, text) { mctx.font = font; return mctx.measureText(text).width; }
+
+// ---------------------------------------------------------------------------
+// RICH TEXT
+// ---------------------------------------------------------------------------
+function parseMarkup(text) {
+  var tokens = [], pending = false;
+  text.split("*").forEach(function (seg, i) {
+    var isKey = i % 2 === 1;
+    (seg.match(/\s+|\S+/g) || []).forEach(function (part) {
+      if (/^\s+$/.test(part)) pending = true;
+      else { tokens.push({ text: part, key: isKey, space: pending && tokens.length > 0 }); pending = false; }
+    });
+  });
+  return tokens;
+}
+
+function layoutRich(tokens, font, keyFont, maxW) {
+  var groups = [];
+  tokens.forEach(function (t) {
+    var w = measure(t.key ? keyFont : font, t.text);
+    var item = { text: t.text, key: t.key, w: w };
+    if (t.space || !groups.length) groups.push([item]); else groups[groups.length - 1].push(item);
+  });
+  var spaceW = measure(font, " ");
+  var lines = [], cur = [], curW = 0;
+  groups.forEach(function (g) {
+    var gw = g.reduce(function (s, it) { return s + it.w; }, 0);
+    var add = gw + (cur.length ? spaceW : 0);
+    if (cur.length && maxW != null && curW + add > maxW) { lines.push({ groups: cur, w: curW }); cur = [g]; curW = gw; }
+    else { cur.push(g); curW += add; }
+  });
+  if (cur.length) lines.push({ groups: cur, w: curW });
+  return { lines: lines, spaceW: spaceW };
+}
+
+function drawLines(c, L, ox, oy, innerW, align, font, keyFont, color, keyColor, lineH) {
+  c.textBaseline = "middle"; c.textAlign = "left";
+  L.lines.forEach(function (line, li) {
+    var x = ox + (align === "center" ? (innerW - line.w) / 2 : 0);
+    var y = oy + li * lineH + lineH / 2;
+    line.groups.forEach(function (g, gi) {
+      if (gi > 0) x += L.spaceW;
+      g.forEach(function (it) {
+        c.font = it.key ? keyFont : font;
+        c.fillStyle = it.key ? keyColor : color;
+        c.fillText(it.text, x, y);
+        x += it.w;
+      });
+    });
+  });
+}
+
+// letter-spaced text; colors may be a single colour or an array per character
+function spacedWidth(text, font, spacing) {
+  var w = 0; for (var i = 0; i < text.length; i++) w += measure(font, text[i]);
+  return w + spacing * (text.length - 1);
+}
+function drawSpaced(c, text, font, color, spacing, x, y, align, alpha) {
+  var total = spacedWidth(text, font, spacing);
+  var sx = align === "center" ? x - total / 2 : align === "right" ? x - total : x;
+  c.font = font; c.textBaseline = "middle"; c.textAlign = "left"; c.globalAlpha = alpha === undefined ? 1 : alpha;
+  for (var i = 0; i < text.length; i++) {
+    c.fillStyle = Array.isArray(color[0]) ? rgba(color[i]) : rgba(color);
+    c.fillText(text[i], sx, y);
+    sx += measure(font, text[i]) + spacing;
+  }
+  c.globalAlpha = 1;
+}
+
+// ---------------------------------------------------------------------------
+// RENDER SCALE + CANVAS HELPERS
+// ---------------------------------------------------------------------------
+var canvas = document.getElementById("c");
+var ctx = canvas.getContext("2d");
+var R = 1;
+
+function mk(w, h) {
+  var cv = document.createElement("canvas");
+  cv.width = Math.max(1, Math.ceil(w * R)); cv.height = Math.max(1, Math.ceil(h * R));
+  var c = cv.getContext("2d"); c.setTransform(R, 0, 0, R, 0, 0);
+  return { cv: cv, c: c, w: w, h: h };
+}
+function fromImageData(w, h, fn) {  // fn(x, y) -> [r,g,b,a]
+  var cv = document.createElement("canvas"); cv.width = w; cv.height = h;
+  var c = cv.getContext("2d"), img = c.createImageData(w, h), d = img.data;
+  for (var y = 0; y < h; y++) for (var x = 0; x < w; x++) {
+    var p = fn(x, y), i = (y * w + x) * 4;
+    d[i] = p[0]; d[i + 1] = p[1]; d[i + 2] = p[2]; d[i + 3] = p[3];
+  }
+  c.putImageData(img, 0, 0);
+  return cv;
+}
+function softBlur(src, factor) {
+  var sw = Math.max(1, Math.floor(src.width / factor)), sh = Math.max(1, Math.floor(src.height / factor));
+  var small = document.createElement("canvas"); small.width = sw; small.height = sh;
+  var c = small.getContext("2d"); c.imageSmoothingEnabled = true; c.imageSmoothingQuality = "high";
+  c.drawImage(src, 0, 0, sw, sh);
+  return small;
+}
+
+// ---------------------------------------------------------------------------
+// PROCEDURAL ASSETS (rebuilt whenever the render scale changes)
+// ---------------------------------------------------------------------------
+var A = {};
+
+function buildAssets() {
+  // background
+  var sw = 192, sh = 128;
+  var small = fromImageData(sw, sh, function (i, j) {
+    var fx = i / (sw - 1), fy = j / (sh - 1);
+    var base = mix(BG_TOP, BG_BOTTOM, fy);
+    var dx = (fx - 0.5) / 0.62, dy = (fy - 0.52) / 0.34;
+    var lift = Math.pow(Math.max(0, 1 - (dx * dx + dy * dy)), 2);
+    var vx = (fx - 0.5) / 0.62, vy = (fy - 0.5) / 0.62;
+    var vig = 1 - 0.55 * smoothstep(vx * vx + vy * vy);
+    return [clamp((base[0] + lift * 6) * vig, 0, 255), clamp((base[1] + lift * 9) * vig, 0, 255),
+            clamp((base[2] + lift * 20) * vig, 0, 255), 255];
+  });
+  A.bg = mk(W, H); A.bg.c.imageSmoothingEnabled = true; A.bg.c.imageSmoothingQuality = "high";
+  A.bg.c.drawImage(small, 0, 0, W, H);
+
+  // ambient amber light
+  A.ambient = fromImageData(96, 32, function (i, j) {
+    var fx = i / 95, fy = j / 31;
+    var dx = (fx - 0.5) / 0.58, dy = (fy - 0.5) / 0.5;
+    var g = Math.max(0, 1 - (dx * dx + dy * dy));
+    return [255, 170, 70, Math.trunc(34 * g * g)];
+  });
+
+  // sweep band (additive)
+  var swn = Math.ceil(SWEEP_WIDTH * R);
+  A.sweep = fromImageData(swn, 1, function (x) {
+    var prof = Math.pow(Math.sin(Math.PI * x / (swn - 1)), 3);
+    return [30 * prof, 20 * prof, 7 * prof, 255];
+  });
+
+  // hairlines
+  function hairline(len, peak) {
+    var n = Math.ceil(len * R);
+    return fromImageData(n, 1, function (x) {
+      var p = Math.pow(Math.sin(Math.PI * x / Math.max(1, n - 1)), 2) * peak;
+      var c = scaleColor(GOLD, p); return [c[0], c[1], c[2], 255];
+    });
+  }
+  A.ruleTop = hairline(760, 0.55); A.ruleTitle = hairline(560, 0.75);
+
+  // head glow of the progress bar
+  var hw = Math.ceil(64 * R), hh = Math.ceil(9 * R);
+  A.headGlow = fromImageData(hw, hh, function (x, y) {
+    var dx = (x + 0.5) / hw * 2 - 1, dy = (y + 0.5) / hh * 2 - 1;
+    var p = Math.pow(Math.max(0, 1 - (dx * dx + dy * dy)), 2) * 0.75;
+    var c = scaleColor(AMBER, p); return [c[0], c[1], c[2], 255];
+  });
+
+  // dust dots
+  A.dots = [1, 2].map(function (r) {
+    var size = Math.ceil((2 * r + 1) * R), rr = r * R, cc = size / 2 - 0.5;
+    return fromImageData(size, size, function (x, y) {
+      var d = Math.hypot(x - cc, y - cc) / (rr + 0.5 * R);
+      return [255, 222, 170, Math.trunc(255 * Math.pow(Math.max(0, 1 - d), 2))];
+    });
+  });
+
+  // title glow
+  var tfont = fontStr("serif", 42);
+  var tw = spacedWidth(TITLE, tfont, 11), th = linesize(42), pad = 24;
+  var g = mk(tw + 2 * pad, th + 2 * pad);
+  drawSpaced(g.c, TITLE, tfont, AMBER, 11, pad, pad + th / 2, "left");
+  A.titleGlow = { cv: softBlur(g.cv, 6), w: g.w, h: g.h };
+  A.titleFont = tfont;
+  A.titleColors = TITLE.split("").map(function (_, i) { return i < 3 ? GOLD_BRIGHT : IVORY; });
+
+  // grain frames (kept at logical resolution, stretched crisply)
+  if (!A.grain) {
+    A.grain = [0, 1, 2].map(function () {
+      return fromImageData(W, H, function () { var v = Math.floor(Math.random() * 6); return [v, v, v, 255]; });
+    });
+  }
+
+  A.cover = null;
+}
+
+// ---------------------------------------------------------------------------
+// SCROLLING TEXT ROWS
+// ---------------------------------------------------------------------------
+var ROW_SPECS = [
+  { y: 126, family: "sans",  size: 14, italic: false, speed: -26, color: CHAMPAGNE, key: GOLD,        alpha: 0.60, count: 15, big: false },
+  { y: 160, family: "serif", size: 22, italic: true,  speed:  34, color: CHAMPAGNE, key: GOLD_BRIGHT, alpha: 0.72, count: 14, big: false },
+  { y: 206, family: "serif", size: 30, italic: false, speed: -20, color: IVORY,     key: GOLD_BRIGHT, alpha: 0.90, count: 12, big: true  },
+  { y: 582, family: "sans",  size: 16, italic: false, speed:  30, color: CHAMPAGNE, key: GOLD,        alpha: 0.65, count: 14, big: false },
+  { y: 624, family: "serif", size: 24, italic: true,  speed: -42, color: IVORY,     key: GOLD_BRIGHT, alpha: 0.72, count: 14, big: false },
+  { y: 676, family: "serif", size: 32, italic: false, speed:  22, color: IVORY,     key: GOLD_BRIGHT, alpha: 0.92, count: 12, big: true  },
+  { y: 724, family: "sans",  size: 15, italic: false, speed: -34, color: CHAMPAGNE, key: GOLD,        alpha: 0.60, count: 19, big: false }
+];
+
+function assignStatements() {
+  var order = STATEMENTS.map(function (_, i) { return i; });
+  order.sort(function (a, b) { return plain(STATEMENTS[a]).length - plain(STATEMENTS[b]).length; });
+  var bigTotal = ROW_SPECS.filter(function (s) { return s.big; }).reduce(function (s, x) { return s + x.count; }, 0);
+  var bigPool = order.slice(0, bigTotal), rest = order.slice(bigTotal);
+  shuffle(bigPool); shuffle(rest);
+  var out = [], bp = 0, rp = 0;
+  ROW_SPECS.forEach(function (spec) {
+    if (spec.big) { out.push(bigPool.slice(bp, bp + spec.count)); bp += spec.count; }
+    else { out.push(rest.slice(rp, rp + spec.count)); rp += spec.count; }
+  });
+  return out;
+}
+
+var GHOST = 0.13;
+
+function Row(spec, indices) {
+  this.spec = spec;
+  var font = fontStr(spec.family, spec.size, false, spec.italic);
+  var keyFont = fontStr(spec.family, spec.size, true, spec.italic);
+  this.font = font; this.keyFont = keyFont;
+  this.lineH = linesize(spec.size) + 4;
+  this.bandH = this.lineH + 8;
+  this.top = spec.y - Math.floor(this.bandH / 2);
+
+  this.items = indices.map(function (idx) {
+    var L = layoutRich(parseMarkup(STATEMENTS[idx]), font, keyFont, null);
+    return { idx: idx, L: L, w: L.lines[0].w, baseX: 0, flashT: null };
+  });
+  this.maxW = Math.max.apply(null, this.items.map(function (it) { return it.w; }));
+  var gap = 64 + spec.size * 2.4;
+  var total = this.items.reduce(function (s, it) { return s + it.w + gap; }, 0);
+  var minimum = W + 2 * this.maxW + 120;
+  if (total < minimum) gap += (minimum - total) / this.items.length;
+  var x = 0;
+  this.items.forEach(function (it) { it.baseX = x; x += it.w + gap; });
+  this.length = x;
+  this.scroll = uniform(0, this.length);
+}
+Row.prototype.alloc = function () {
+  this.layer = mk(W, this.bandH);
+  var g = this.layer.c.createLinearGradient(0, 0, W, 0), N = 16;
+  for (var i = 0; i <= N; i++) {            // fade toward the left / right margins
+    var d = 28 + (240 - 28) * i / N, a = smoothstep((d - 28) / (240 - 28));
+    g.addColorStop(d / W, "rgba(255,255,255," + a + ")");
+    g.addColorStop(1 - d / W, "rgba(255,255,255," + a + ")");
+  }
+  g.addColorStop(0, "rgba(255,255,255,0)"); g.addColorStop(1, "rgba(255,255,255,0)");
+  this.mask = g;
+};
+Row.prototype.update = function (dt) { this.scroll += this.spec.speed * dt; };
+Row.prototype.draw = function (now, revealedAt, sweepX) {
+  var c = this.layer.c, spec = this.spec, self = this;
+  c.setTransform(R, 0, 0, R, 0, 0);
+  c.globalCompositeOperation = "source-over"; c.globalAlpha = 1;
+  c.clearRect(0, 0, W, this.bandH);
+  var midY = this.lineH / 2 + (this.bandH - this.lineH) / 2;
+
+  this.items.forEach(function (it) {
+    var m = (it.baseX + self.scroll) % self.length; if (m < 0) m += self.length;
+    var x = m - self.maxW;
+    if (x > W || x + it.w < 0) return;
+
+    var rt = revealedAt[it.idx];
+    var lit = rt === undefined ? 0 : smoothstep((now - rt) / 1.8);
+    var cx = x + it.w * 0.5;
+
+    if (rt !== undefined && it.flashT === null && cx > 260 && cx < 940) it.flashT = now;
+    var flash = 0;
+    if (it.flashT !== null) flash = Math.pow(Math.max(0, 1 - (now - it.flashT) / 3.2), 2);
+
+    var boost = Math.exp(-Math.pow((cx - sweepX) / 190, 2)) * lit;
+    var a = spec.alpha * (GHOST + (1 - GHOST) * lit) * (1 + 0.35 * boost);
+    c.globalAlpha = clamp(a);
+    drawLines(c, it.L, Math.trunc(x), midY - self.lineH / 2, it.w, "left", self.font, self.keyFont,
+              rgba(spec.color), rgba(spec.key), self.lineH);
+
+    var hot = Math.max(boost * 0.70, flash * 0.90) * lit;
+    if (hot > 0.02) {
+      c.globalAlpha = clamp(hot * Math.min(1, spec.alpha + 0.2));
+      drawLines(c, it.L, Math.trunc(x), midY - self.lineH / 2, it.w, "left", self.font, self.keyFont,
+                rgba(GOLD_BRIGHT), rgba(GOLD_BRIGHT), self.lineH);
+    }
+  });
+
+  c.globalAlpha = 1; c.globalCompositeOperation = "destination-in";
+  c.fillStyle = this.mask; c.fillRect(0, 0, W, this.bandH);
+  c.globalCompositeOperation = "source-over";
+  ctx.drawImage(this.layer.cv, 0, this.top, W, this.bandH);
+};
+
+// ---------------------------------------------------------------------------
+// AMBIENT ELEMENTS
+// ---------------------------------------------------------------------------
+function Trail(y) {
+  this.y = y;
+  this.length = randint(180, 420);
+  this.speed = choice([-1, 1]) * uniform(110, 330);
+  this.x = uniform(-this.length, W);
+  this.peak = uniform(0.40, 0.85);
+}
+Trail.prototype.alloc = function () {
+  var n = Math.ceil(this.length * R), hh = Math.ceil(3 * R), peak = this.peak, vert = [0.30, 1.0, 0.30];
+  this.cv = fromImageData(n, hh, function (x, y) {
+    var s = Math.max(0, Math.sin(Math.PI * x / Math.max(1, n - 1)));
+    var p = Math.pow(s, 1.6) * peak * 0.62 * vert[Math.min(2, Math.floor(y / hh * 3))];
+    var c = scaleColor(AMBER, p); return [c[0], c[1], c[2], 255];
+  });
+};
+Trail.prototype.update = function (dt) {
+  this.x += this.speed * dt;
+  if (this.speed > 0 && this.x > W + 40) this.x = -this.length - uniform(0, 700);
+  else if (this.speed < 0 && this.x < -this.length - 40) this.x = W + uniform(0, 700);
+};
+
+function makeDust(count) {
+  var motes = [];
+  for (var i = 0; i < count; i++) {
+    motes.push({
+      x: uniform(0, W), y: uniform(20, H - 20),
+      vx: uniform(4, 16) * choice([1, 1, 1, -1]),
+      sway: uniform(2, 9), swaySpeed: uniform(0.2, 0.7),
+      phase: uniform(0, Math.PI * 2), twSpeed: uniform(0.4, 1.4),
+      alpha: uniform(0.10, 0.34), dot: choice([0, 0, 1])
+    });
+  }
+  return motes;
+}
+
+// ---------------------------------------------------------------------------
+// SCENE STATE
+// ---------------------------------------------------------------------------
+var assignments = assignStatements();
+var rows = ROW_SPECS.map(function (spec, i) { return new Row(spec, assignments[i]); });
+var trails = [139, 181, 244, 555, 600, 647, 705, 745].map(function (y) { return new Trail(y); });
+var motes = makeDust(44);
+
+var S = {
+  time: 0, sweepX: -SWEEP_WIDTH, grainI: 0, grainTimer: 0,
+  revealedAt: {}, k: -1, phase: -INITIAL_DELAY, duration: 5.0,
+  idx: 0, current: null, nextPrepared: -1, count: 0, progress: 0
+};
+var featCache = {};
+
+function buildFeatured(idx) {
+  if (featCache[idx]) return featCache[idx];
+  var tokens = parseMarkup(STATEMENTS[idx]), sizes = [50, 46, 42, 38, 34], size, font, keyFont, L;
+  for (var i = 0; i < sizes.length; i++) {
+    size = sizes[i];
+    font = fontStr("serif", size, false, false);
+    keyFont = fontStr("serif", size, true, true);
+    L = layoutRich(tokens, font, keyFont, FEATURE_MAX_W);
+    if (L.lines.length <= 3) break;
+  }
+  var lineH = Math.trunc(linesize(size) * 1.16), pad = 36;
+  var innerW = Math.max.apply(null, L.lines.map(function (l) { return l.w; }));
+  var w = innerW + 2 * pad, h = lineH * L.lines.length + 2 * pad;
+  var main = mk(w, h);
+  drawLines(main.c, L, pad, pad, innerW, "center", font, keyFont, rgba(IVORY), rgba(GOLD_BRIGHT), lineH);
+  var gsrc = mk(w, h);
+  drawLines(gsrc.c, L, pad, pad, innerW, "center", font, keyFont, rgba(AMBER), rgba(AMBER), lineH);
+  var res = { main: main.cv, glow: softBlur(gsrc.cv, 7), w: w, h: h };
+  featCache[idx] = res;
+  return res;
+}
+
+function startFeature(k) {
+  S.k = k;
+  var idx = k % STATEMENTS.length;
+  S.idx = idx;
+  if (k < STATEMENTS.length) S.revealedAt[idx] = S.time;
+  S.count = Math.min(k + 1, STATEMENTS.length);
+  S.current = buildFeatured(idx);
+  S.duration = clamp(3.8 + 0.034 * plain(STATEMENTS[idx]).length, 4.6, 6.4);
+  S.nextPrepared = -1;
+  var next = (idx + 1) % STATEMENTS.length;
+  Object.keys(featCache).forEach(function (key) {
+    if (+key !== idx && +key !== next) delete featCache[key];
+  });
+}
+
+function update(dt) {
+  S.time += dt;
+  var span = W + 2 * SWEEP_WIDTH + 500;
+  S.sweepX = ((S.time * SWEEP_SPEED) % span) - SWEEP_WIDTH;
+
+  rows.forEach(function (r) { r.update(dt); });
+  trails.forEach(function (t) { t.update(dt); });
+  motes.forEach(function (m) {
+    m.x += m.vx * dt;
+    if (m.x > W + 10) m.x = -10; else if (m.x < -10) m.x = W + 10;
+  });
+
+  S.grainTimer += dt;
+  if (S.grainTimer >= 0.085) { S.grainTimer = 0; S.grainI = (S.grainI + 1) % 3; }
+
+  S.phase += dt;
+  if (S.k < 0) { if (S.phase >= 0) startFeature(0); }
+  else if (S.phase >= S.duration) { S.phase -= S.duration; startFeature(S.k + 1); }
+
+  if (S.k >= 0 && S.phase > 1.0 && S.nextPrepared !== S.k) {
+    buildFeatured((S.k + 1) % STATEMENTS.length);
+    S.nextPrepared = S.k;
+  }
+
+  var target = S.count / STATEMENTS.length;
+  S.progress += (target - S.progress) * Math.min(1, dt * 2.5);
+}
+
+// ---------------------------------------------------------------------------
+// DRAWING
+// ---------------------------------------------------------------------------
+function draw() {
+  var now = S.time;
+  ctx.setTransform(R, 0, 0, R, 0, 0);
+  ctx.globalAlpha = 1; ctx.globalCompositeOperation = "source-over";
+  ctx.imageSmoothingEnabled = true;
+
+  ctx.drawImage(A.bg.cv, 0, 0, W, H);
+
+  var pulse = 0.78 + 0.22 * Math.sin(now * 0.55);
+  ctx.globalAlpha = pulse;
+  ctx.drawImage(A.ambient, 0, FEATURE_CENTER_Y - AMBIENT_H / 2, W, AMBIENT_H);
+  ctx.globalAlpha = 1;
+
+  ctx.globalCompositeOperation = "lighter";
+  ctx.drawImage(A.ruleTop, CENTER_X - 380, RULE_TOP_Y, 760, 1);
+  ctx.drawImage(A.ruleTop, CENTER_X - 380, RULE_BOTTOM_Y, 760, 1);
+  trails.forEach(function (t) { ctx.drawImage(t.cv, Math.trunc(t.x), t.y - 1, t.length, 3); });
+  ctx.globalCompositeOperation = "source-over";
+
+  rows.forEach(function (r) { r.draw(now, S.revealedAt, S.sweepX); });
+  drawFeatured();
+
+  ctx.globalCompositeOperation = "lighter";
+  ctx.drawImage(A.sweep, Math.trunc(S.sweepX - SWEEP_WIDTH / 2), 0, SWEEP_WIDTH, H);
+  ctx.globalCompositeOperation = "source-over";
+
+  motes.forEach(function (m) {
+    var tw = 0.55 + 0.45 * Math.sin(now * m.twSpeed + m.phase);
+    var y = m.y + Math.sin(now * m.swaySpeed + m.phase) * m.sway;
+    ctx.globalAlpha = clamp(m.alpha * tw);
+    ctx.drawImage(A.dots[m.dot], Math.trunc(m.x), Math.trunc(y), m.dot === 0 ? 3 : 5, m.dot === 0 ? 3 : 5);
+  });
+  ctx.globalAlpha = 1;
+
+  drawTitle();
+  drawProgress();
+
+  ctx.globalCompositeOperation = "lighter";
+  ctx.imageSmoothingEnabled = false;
+  ctx.drawImage(A.grain[S.grainI], 0, 0, W, H);
+  ctx.imageSmoothingEnabled = true;
+  ctx.globalCompositeOperation = "source-over";
+
+  var intro = clamp(now / 2.4);
+  if (intro < 1) {
+    ctx.globalAlpha = 1 - smoothstep(intro);
+    ctx.fillStyle = "#000"; ctx.fillRect(0, 0, W, H);
+    ctx.globalAlpha = 1;
+  }
+}
+
+function drawTitle() {
+  var ga = 0.55 + 0.20 * Math.sin(S.time * 0.9);
+  ctx.globalAlpha = clamp(ga);
+  ctx.drawImage(A.titleGlow.cv, CENTER_X - A.titleGlow.w / 2, TITLE_Y - A.titleGlow.h / 2, A.titleGlow.w, A.titleGlow.h);
+  ctx.globalAlpha = 1;
+  drawSpaced(ctx, TITLE, A.titleFont, A.titleColors, 11, CENTER_X, TITLE_Y, "center");
+  ctx.globalCompositeOperation = "lighter";
+  ctx.drawImage(A.ruleTitle, CENTER_X - 280, TITLE_RULE_Y, 560, 1);
+  ctx.globalCompositeOperation = "source-over";
+}
+
+function drawFeatured() {
+  if (S.k < 0 || !S.current) return;
+  var t = S.phase, dur = S.duration;
+  var fadeIn = easeOutCubic(t / FADE_IN), fadeOut = smoothstep((dur - t) / FADE_OUT);
+  var a = Math.min(fadeIn, fadeOut);
+  if (a <= 0.003) return;
+
+  var f = S.current, w = f.w, h = f.h;
+  var s = t < SCALE_TIME ? 0.94 + 0.06 * easeOutCubic(t / SCALE_TIME) : 1.0;
+  var cx = CENTER_X, cy = FEATURE_CENTER_Y + (1 - fadeIn) * 10 - (1 - fadeOut) * 8;
+  var dw = Math.max(1, Math.trunc(w * s)), dh = Math.max(1, Math.trunc(h * s));
+  var x = Math.trunc(cx - dw / 2), y = Math.trunc(cy) - Math.trunc(dh / 2);
+
+  var breathe = 0.85 + 0.15 * Math.sin(S.time * 1.7);
+  ctx.globalAlpha = clamp(a * 0.75 * breathe);
+  ctx.drawImage(f.glow, x, y, dw, dh);
+  ctx.globalAlpha = clamp(a);
+  ctx.drawImage(f.main, x, y, dw, dh);
+  ctx.globalAlpha = 1;
+
+  var nf = fontStr("sans", 15, true), label = pad3(S.idx + 1);
+  drawSpaced(ctx, label, nf, GOLD_BRIGHT, 7, cx, NUMBER_Y, "center", clamp(a));
+  var half = Math.trunc(spacedWidth(label, nf, 7) / 2) + 16;
+  ctx.strokeStyle = rgba(scaleColor(GOLD, 0.7 * a)); ctx.lineWidth = 1;
+  ctx.beginPath();
+  ctx.moveTo(cx - half - 70, NUMBER_Y + 0.5); ctx.lineTo(cx - half, NUMBER_Y + 0.5);
+  ctx.moveTo(cx + half, NUMBER_Y + 0.5); ctx.lineTo(cx + half + 70, NUMBER_Y + 0.5);
+  ctx.stroke();
+}
+
+function drawProgress() {
+  var left = MARGIN_X, right = W - MARGIN_X, y = PROGRESS_Y;
+  ctx.lineWidth = 1;
+  ctx.strokeStyle = "rgb(36,38,50)";
+  ctx.beginPath(); ctx.moveTo(left, y + 0.5); ctx.lineTo(right, y + 0.5); ctx.stroke();
+  ctx.strokeStyle = "rgb(46,48,62)"; ctx.beginPath();
+  for (var i = 0; i <= 10; i++) {
+    var tx = left + Math.floor((right - left) * i / 10) + 0.5;
+    ctx.moveTo(tx, y - 3); ctx.lineTo(tx, y);
+  }
+  ctx.stroke();
+
+  var fx = left + (right - left) * S.progress;
+  if (fx > left + 1) {
+    ctx.strokeStyle = rgba(GOLD); ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(left, y + 0.5); ctx.lineTo(Math.trunc(fx), y + 0.5); ctx.stroke();
+    ctx.globalCompositeOperation = "lighter";
+    ctx.drawImage(A.headGlow, Math.trunc(fx) - 32, y - 4, 64, 9);
+    ctx.globalCompositeOperation = "source-over";
+  }
+
+  var lf = fontStr("sans", 13, true);
+  drawSpaced(ctx, "STATEMENTS APPEARED", lf, CHAMPAGNE, 3, left, y - 17, "left", 170 / 255);
+  drawSpaced(ctx, pad3(S.count) + " / " + pad3(STATEMENTS.length), lf, GOLD_BRIGHT, 3, right, y - 17, "right", 220 / 255);
+}
+
+// ---------------------------------------------------------------------------
+// SIZING + MAIN LOOP
+// ---------------------------------------------------------------------------
+var resizeTimer = null;
+function fit(rebuild) {
+  var vw = window.innerWidth, vh = window.innerHeight;
+  var cssW = Math.min(vw, vh * W / H), cssH = cssW * H / W;
+  canvas.style.width = Math.floor(cssW) + "px"; canvas.style.height = Math.floor(cssH) + "px";
+  var dpr = window.devicePixelRatio || 1;
+  var newR = clamp(Math.round(cssW * dpr / W * 4) / 4, 1, 2);
+  if (newR === R && !rebuild) return;
+  R = newR;
+  canvas.width = Math.round(W * R); canvas.height = Math.round(H * R);
+  buildAssets();
+  rows.forEach(function (r) { r.alloc(); });
+  trails.forEach(function (t) { t.alloc(); });
+  featCache = {};
+  if (S.k >= 0) S.current = buildFeatured(S.idx);
+}
+window.addEventListener("resize", function () {
+  fit(false);
+  clearTimeout(resizeTimer); resizeTimer = setTimeout(function () { fit(false); }, 150);
+});
+
+fit(true);
+ctx.fillStyle = "#000"; ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+var last = null;
+function frame(ts) {
+  if (last === null) last = ts;
+  var dt = Math.min((ts - last) / 1000, 0.05); last = ts;
+  update(dt); draw();
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+
+})();
+</script>
+</body>
+</html>
